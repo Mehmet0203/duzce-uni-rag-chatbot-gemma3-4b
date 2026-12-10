@@ -61,21 +61,64 @@ def html_metnini_cikar(soup):
     for etiket in soup(["script", "style", "noscript", "nav", "header", "footer", "form", "iframe"]):
         etiket.decompose()
     # Bu sitede menüler class/id içinde "menu" geçen bloklarda duruyor.
-    for etiket in soup.select('[class*="menu"], [id*="menu"], [class*="breadcrumb"], [class*="slider"]'):
+    for etiket in soup.select('[class*="menu"], [id*="menu"], [class*="breadcrumb"], [class*="slider"], '
+                              '[class*="footer"]'):
         etiket.decompose()
 
-    ana = soup.find("main") or soup.find("article") or soup.body
+    # Önce asıl içerik bloğunu ara; bulamazsan bütün gövdeyi al.
+    ana = soup.find("main") or soup.select_one(".content-container") or soup.find("article") or soup.body
     if ana is None:
         return ""
     satirlar = [s.strip() for s in ana.get_text("\n").splitlines()]
     return "\n".join(s for s in satirlar if s)
 
 
+def sayfa_basligi(soup, url):
+    """Sayfanın görünen başlığı; yoksa tarayıcı sekmesindeki başlık."""
+    gorunen = soup.select_one(".sub-header .title") or soup.find("h1")
+    sekme = soup.title.get_text(" ", strip=True) if soup.title else ""
+    gorunen = gorunen.get_text(" ", strip=True) if gorunen else ""
+    parcalar = [p for p in (gorunen, sekme) if p]
+    return " - ".join(dict.fromkeys(parcalar)) or url
+
+
+def pdf_basligi(a, baslik_sayfa):
+    """
+    Linkin yazısı çoğu zaman sadece "tıklayınız" oluyor. O yüzden linkin içinde durduğu
+    paragrafı ("2026-2027 Akademik Takvimi için tıklayınız") başlık olarak kullanıyoruz.
+    """
+    blok = a.find_parent(["p", "li", "tr"]) or a
+    metin = " ".join(blok.get_text(" ", strip=True).split())
+    metin = re.sub(r"(için )?tıklayınız\.?", "", metin, flags=re.I).strip(" .:-")
+    if len(metin) < 5 or len(metin) > 150:
+        metin = a.get_text(" ", strip=True)
+        if "tıklayınız" in metin.lower() or len(metin) < 5:
+            metin = ""
+    return f"{metin} - {baslik_sayfa}" if metin else baslik_sayfa
+
+
+def eski_yil_mi(baslik):
+    yil = re.search(r"(20\d\d)\s*[-–/]\s*20\d\d", baslik)
+    return bool(yil) and int(yil.group(1)) < config.GUNCEL_YIL
+
+
+def pdf_onceligi(kayit):
+    url, baslik, _ = kayit
+    metin = baslik.lower()
+    return 0 if any(k in metin for k in config.ONCELIKLI_PDF_KELIMELERI) else 1
+
+
 def pdf_metnini_cikar(veri):
     from pypdf import PdfReader  # Sadece PDF gerektiğinde yüklenir
 
     okuyucu = PdfReader(io.BytesIO(veri))
-    return "\n".join((sayfa.extract_text() or "") for sayfa in okuyucu.pages).strip()
+    duz = "\n".join((sayfa.extract_text() or "") for sayfa in okuyucu.pages).strip()
+    # "layout" modu tabloların satır/sütun düzenini korur: tarih ve ücretler doğru satırda kalır.
+    duzenli = "\n".join((sayfa.extract_text(extraction_mode="layout") or "") for sayfa in okuyucu.pages)
+    satirlar = (re.sub(r"\s{2,}", "  ", s).strip() for s in duzenli.splitlines())
+    duzenli = "\n".join(s for s in satirlar if s)
+    # Döndürülmüş yazı içeren PDF'lerde layout modu metin kaybedebiliyor; o zaman düz metni kullan.
+    return duzenli if len(duzenli) > 0.6 * len(" ".join(duz.split())) else duz
 
 
 def main():
@@ -85,7 +128,7 @@ def main():
 
     kuyruk = deque(adresi_normallestir(u) for u in config.BASLANGIC_URLLERI)
     gorulen = set(kuyruk)
-    pdf_kuyrugu = []  # (pdf adresi, linkin metni, bulunduğu sayfa)
+    pdf_kuyrugu = []  # (pdf adresi, başlık, bulunduğu sayfa)
     html_sayisi = 0
 
     with open(config.SAYFALAR_DOSYASI, "w", encoding="utf-8") as cikti:
@@ -103,7 +146,7 @@ def main():
                 continue
 
             soup = BeautifulSoup(yanit.text, "html.parser")
-            baslik = soup.title.get_text(strip=True) if soup.title else url
+            baslik = sayfa_basligi(soup, url)
 
             # Linkleri, metni çıkarmadan ÖNCE topla (menüler silinince linkleri de giderdi).
             for a in soup.find_all("a", href=True):
@@ -111,7 +154,7 @@ def main():
                 if pdf_mi(hedef):
                     if hedef not in gorulen:
                         gorulen.add(hedef)
-                        pdf_kuyrugu.append((hedef, a.get_text(" ", strip=True), url))
+                        pdf_kuyrugu.append((hedef, pdf_basligi(a, baslik), url))
                     continue
                 hedef = adresi_normallestir(hedef)
                 if hedef not in gorulen and gezilmeli_mi(hedef):
@@ -119,7 +162,7 @@ def main():
                     kuyruk.append(hedef)
 
             metin = html_metnini_cikar(soup)
-            if len(metin) < 150:  # Neredeyse boş sayfaları kaydetme
+            if len(metin) < 60:  # Neredeyse boş sayfaları kaydetme
                 continue
             cikti.write(json.dumps({"url": url, "baslik": baslik, "metin": metin}, ensure_ascii=False) + "\n")
             html_sayisi += 1
@@ -127,7 +170,8 @@ def main():
 
         # --- PDF dosyaları (yönetmelikler, harç tabloları vb. çoğunlukla PDF) ---
         pdf_sayisi = 0
-        for url, link_metni, kaynak_sayfa in pdf_kuyrugu:
+        pdf_kuyrugu = sorted((k for k in pdf_kuyrugu if not eski_yil_mi(k[1])), key=pdf_onceligi)
+        for url, baslik, kaynak_sayfa in pdf_kuyrugu:
             if pdf_sayisi >= config.MAKS_PDF:
                 break
             try:
@@ -143,7 +187,6 @@ def main():
                 continue
             if len(metin) < 150:  # Taranmış (resim) PDF'lerde metin çıkmaz
                 continue
-            baslik = link_metni or "PDF belgesi"
             cikti.write(json.dumps(
                 {"url": url, "baslik": f"{baslik} (PDF)", "metin": metin, "kaynak_sayfa": kaynak_sayfa},
                 ensure_ascii=False) + "\n")

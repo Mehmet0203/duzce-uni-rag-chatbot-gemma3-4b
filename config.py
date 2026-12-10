@@ -26,9 +26,15 @@ ATLANACAK_KALIPLAR = [
 ]
 
 MAKS_SAYFA = 300          # En fazla kaç HTML sayfası indirilsin
-MAKS_PDF = 60             # En fazla kaç PDF indirilsin (0 yaparsan PDF'ler atlanır)
+MAKS_PDF = 150            # En fazla kaç PDF indirilsin (0 yaparsan PDF'ler atlanır)
 MAKS_PDF_MB = 5           # Bundan büyük PDF'leri atla
 BEKLEME_SN = 0.5          # İki istek arası bekleme: siteyi yormamak için kibar ol
+# Adında/adresinde bunlar geçen PDF'ler önce indirilir (sınır dolarsa önemliler dışarıda kalmasın).
+ONCELIKLI_PDF_KELIMELERI = [
+    "harç", "harc", "takvim", "kayıt", "ders", "sınav", "burs", "yemek", "yurt", "barınma",
+    "yandal", "anadal", "hazırlık", "yatay", "staj", "disiplin", "önlisans", "kitapçı",
+]
+GUNCEL_YIL = 2026         # "2024-2025" gibi daha eski öğretim yılına ait PDF'ler atlanır
 KULLANICI_AJANI = "Mozilla/5.0 (egitim amacli RAG projesi)"
 
 # ---------------------------------------------------------------
