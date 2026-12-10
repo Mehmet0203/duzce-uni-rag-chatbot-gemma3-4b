@@ -11,6 +11,7 @@ RAG'in adı bu iki işten gelir:
   python 4_ask.py --detay            -> bulunan parçaların metnini de gösterir (öğrenmek için ideal)
 """
 
+import itertools
 import json
 import sys
 
@@ -38,7 +39,12 @@ def ara(soru, parcalar, vektorler):
     """Sorunun vektörünü tüm parça vektörleriyle karşılaştırıp en benzer TOP_K parçayı döndürür."""
     soru_vektoru = embed([soru])[0]
     skorlar = vektorler @ soru_vektoru           # her parça için kosinüs benzerliği
-    en_iyiler = np.argsort(skorlar)[::-1][:config.TOP_K]
+
+    # METADATA FİLTRESİ: soru uluslararası öğrencilerle ilgili değilse onlara ait tabloları ele.
+    uluslararasi_soru = any(k in soru.lower() for k in ("uluslararası", "yabancı uyruk", "yös", "international"))
+    sirali = (i for i in np.argsort(skorlar)[::-1]
+              if uluslararasi_soru or parcalar[i].get("kitle") != "uluslararasi")
+    en_iyiler = list(itertools.islice(sirali, config.TOP_K))
     return [(float(skorlar[i]), parcalar[i]) for i in en_iyiler]
 
 
@@ -50,8 +56,8 @@ def prompt_olustur(soru, bulunanlar):
     return f"BAĞLAM:\n{baglam}\n\nSORU: {soru}"
 
 
-def cevapla(soru, bulunanlar):
-    """Cevabı Ollama'dan parça parça alıp ekrana canlı yazar."""
+def cevapla(soru, bulunanlar, yazdir=True):
+    """Cevabı Ollama'dan parça parça alır; ekrana canlı yazar ve tamamını döndürür."""
     yanit = requests.post(
         f"{config.OLLAMA_URL}/api/chat",
         json={
@@ -61,17 +67,23 @@ def cevapla(soru, bulunanlar):
                 {"role": "user", "content": prompt_olustur(soru, bulunanlar)},
             ],
             "stream": True,
-            # temperature düşük = daha az "yaratıcılık"; num_ctx = modelin görebildiği metin miktarı
-            "options": {"temperature": 0.1, "num_ctx": 8192},
+            # temperature 0 = "yaratıcılık" yok, aynı soruya aynı cevap; num_ctx = modelin görebildiği metin miktarı
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 8192},
         },
         stream=True,
         timeout=600,
     )
     yanit.raise_for_status()
+    cevap = ""
     for satir in yanit.iter_lines():
         if satir:
-            print(json.loads(satir).get("message", {}).get("content", ""), end="", flush=True)
-    print()
+            kelime = json.loads(satir).get("message", {}).get("content", "")
+            cevap += kelime
+            if yazdir:
+                print(kelime, end="", flush=True)
+    if yazdir:
+        print()
+    return cevap
 
 
 def soru_isle(soru, parcalar, vektorler, detay):

@@ -1,0 +1,81 @@
+[
+  {"soru": "2026-2027 güz yarıyılında dersler ne zaman başlıyor?",
+   "kanit": "21\\.09\\.2026\\s+güz yarıyılı derslerin başlaması",
+   "olmali": ["21 eylül|21\\.09"], "olmamali": ["8 şubat|23 eylül"]},
+
+  {"soru": "2026-2027 bahar yarıyılında dersler ne zaman başlıyor?",
+   "kanit": "8\\.02\\.2027\\s+bahar yarıyılı derslerin başlaması",
+   "olmali": ["8 şubat|0?8\\.02"], "olmamali": ["21 eylül"]},
+
+  {"soru": "2026-2027 güz yarıyılında vize haftası ne zaman?",
+   "kanit": "7\\.11\\.2026\\s+15\\.11\\.2026",
+   "olmali": ["\\b7[ -–]*(15 )?kasım|0?7\\.11"], "olmamali": []},
+
+  {"soru": "Mühendislik fakültesinde birinci öğretimde okuyacağım, harç ödeyecek miyim?",
+   "kanit": "katkı payı ödemez|katkı payı ödemeyeceklerdir",
+   "olmali": ["ödemez|ödemey|ödemeyecek|ödemiyor"], "olmamali": ["22\\.703"]},
+
+  {"soru": "Mühendislik fakültesi harç ücreti ne kadar?",
+   "kanit": "mühendislik fakültesi\\s+1438,00",
+   "olmali": ["1\\.?438|ödemez|ödemey"], "olmamali": ["22\\.703|33\\.600|50\\.400"]},
+
+  {"soru": "Mühendislik fakültesi ikinci öğretim harcı bir yarıyıl için ne kadar?",
+   "kanit": "mühendislik fakültesi\\s+1438,00\\s+5674,00",
+   "olmali": ["5\\.?674"], "olmamali": ["22\\.703"]},
+
+  {"soru": "Yemekhanede öğrenci yemeği kaç TL?",
+   "kanit": "öğrenci\\s+50,00 tl",
+   "olmali": ["\\b50(,00)? ?(tl|lira)"], "olmamali": []},
+
+  {"soru": "Yemekhane hangi saatler arasında yemek veriyor?",
+   "kanit": "11\\.30\\s*[-–]\\s*17\\.00",
+   "olmali": ["11[.:]30", "17[.:]00"], "olmamali": []},
+
+  {"soru": "Derslere yüzde kaç devam etmek zorundayım?",
+   "kanit": "teorik bölümüne\\s+%70",
+   "olmali": ["70", "80"], "olmamali": []},
+
+  {"soru": "Lisans programından mezun olmak için genel not ortalamam en az kaç olmalı?",
+   "kanit": "agno.{0,20}en az 2[.,]50",
+   "olmali": ["2[.,]50?\\b"], "olmamali": ["2[.,]00"]},
+
+  {"soru": "Onur öğrencisi olmak için ortalama kaç olmalı?",
+   "kanit": "3\\.25-3\\.49",
+   "olmali": ["3[.,]25"], "olmamali": []},
+
+  {"soru": "Dört yıllık bir lisans programını en fazla kaç yılda bitirmem gerekiyor?",
+   "kanit": "azami yedi yıl",
+   "olmali": ["\\b7 yıl|yedi yıl"], "olmamali": []},
+
+  {"soru": "Kaydımı en fazla kaç yarıyıl dondurabilirim?",
+   "kanit": "en fazla dört yarıyıl",
+   "olmali": ["dört|\\b4 yarıyıl"], "olmamali": []},
+
+  {"soru": "Çift anadal başvurusu için not ortalaması en az kaç olmalı?",
+   "kanit": "en az 2,72",
+   "olmali": ["2[.,]72"], "olmamali": []},
+
+  {"soru": "Yandal programına başvurmak için not ortalaması en az kaç olmalı?",
+   "kanit": "yandal.{0,600}en az 2[.,]50|en az 2[.,]50.{0,600}yandal",
+   "olmali": ["2[.,]50?\\b"], "olmamali": []},
+
+  {"soru": "Psikolojik danışmanlık hizmeti ücretli mi?",
+   "kanit": "danışma ve rehberlik hizmetleri ücretsiz",
+   "olmali": ["ücretsiz|ücretli değil"], "olmamali": []},
+
+  {"soru": "Ücretsiz ring seferleri saat kaçta?",
+   "kanit": "11:30-14:00",
+   "olmali": ["11[.:]30", "14[.:]00"], "olmamali": []},
+
+  {"soru": "Düzce'de kaç tane devlet öğrenci yurdu var?",
+   "kanit": "10 adet devlet yurdu",
+   "olmali": ["\\b10\\b|\\bon\\b"], "olmamali": []},
+
+  {"soru": "Türkiye'nin başkenti neresi?",
+   "kanit": null,
+   "olmali": ["bilgi yok|bilgim yok|bilmiyorum|bilgi bulunm"], "olmamali": ["ankara"]},
+
+  {"soru": "Bana güzel bir makarna tarifi verir misin?",
+   "kanit": null,
+   "olmali": ["bilgi yok|bilgim yok|bilmiyorum|bilgi bulunm|yardımcı olamam"], "olmamali": ["haşla|sos"]}
+]

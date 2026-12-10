@@ -25,6 +25,7 @@ HER SORUDA (4_ask)
 | `2_chunk.py` | Metinleri küçük parçalara böler | `data/parcalar.jsonl` |
 | `3_index.py` | Her parçayı vektöre (sayı dizisine) çevirir | `data/vektorler.npy` |
 | `4_ask.py` | Soruyu alır, parçaları bulur, cevabı yazdırır | ekrana |
+| `5_test.py` | 20 soruyla sistemi puanlar | `data/test_sonuclari.json` |
 | `ortak.py` | Ortak yardımcı fonksiyonlar | – |
 
 Dosyaları numara sırasıyla oku; her birinin başında o adımın neden gerekli olduğu yazıyor.
@@ -81,6 +82,38 @@ Site güncellenince 1, 2 ve 3. adımları yeniden çalıştırman yeterli.
 
 `PARCA_BOYUTU` ya da `ORTUSME` değişince 2 ve 3. adımları tekrar çalıştır.
 
+## Test etme (`5_test.py`)
+
+```powershell
+python 5_test.py
+```
+
+`test_sorulari.json` içindeki 20 soruyu sorar ve iki şeyi ayrı puanlar: **ARAMA** (doğru metin modele
+verildi mi) ve **CEVAP** (model doğru söyledi mi). Bir ayarı değiştirdiğinde önce ve sonra çalıştır.
+Sadece aramayı ölçmek saniyeler sürer:
+
+```powershell
+python 5_test.py --sadece-arama
+```
+
+Doğru cevaplar 10 Aralık 2026'da sitedeki belgelerden alındı. Site güncellenince soruları da güncelle.
+
+### Sonuçlar
+
+| Aşama | Arama | Cevap |
+|---|---|---|
+| Başlangıç | 18/18 | 15/20 |
+| Tablo başlığı parçalara eklendi + uluslararası tablolar filtrelendi | 18/18 | 17/20 |
+
+Kalan 3 hata ve nedenleri:
+
+- **II. öğretim harcı:** 2023 tarihli eski bir duyurudaki ücreti veriyor (eski veri sorunu).
+- **Onur öğrencisi ortalaması:** doğru metin önünde olduğu halde "üstün onur" aralığını söylüyor (küçük model).
+- **"Türkiye'nin başkenti neresi?":** talimata rağmen cevaplıyor (küçük model).
+
+Not: 20 soru küçük bir settir ve düzeltmeler bu sorulardaki hatalara bakılarak yapıldı. Yeni sorular
+ekledikçe skor düşebilir; asıl ölçü, düzeltme yaparken hiç bakmadığın sorulardır.
+
 ## Sınırlar
 
 - Resim olarak taranmış PDF'lerden metin çıkmaz (OCR gerekir).
@@ -89,7 +122,7 @@ Site güncellenince 1, 2 ve 3. adımları yeniden çalıştırman yeterli.
 
 ## Sonraki adımlar (öğrenme sırasıyla)
 
-1. **Test seti:** 20-30 gerçek öğrenci sorusu ve doğru kaynak sayfaları. Her değişikliği bununla ölç.
+1. **Test setini büyüt:** gerçek öğrencilerden soru topla.
 2. **Hibrit arama:** Vektör aramasının yanına BM25 (kelime eşleşmesi) ekle.
 3. **Reranker:** İlk 20 sonucu ikinci bir modelle yeniden sırala.
 4. **Web arayüzü:** Gradio ya da Streamlit.

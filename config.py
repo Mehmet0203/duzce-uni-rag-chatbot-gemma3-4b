@@ -40,8 +40,8 @@ KULLANICI_AJANI = "Mozilla/5.0 (egitim amacli RAG projesi)"
 # ---------------------------------------------------------------
 # 2) PARÇALAMA (chunking) ayarları
 # ---------------------------------------------------------------
-PARCA_BOYUTU = 800        # Bir parçanın yaklaşık karakter uzunluğu
-ORTUSME = 150             # Ardışık parçalar arasında tekrar eden karakter sayısı
+PARCA_BOYUTU = 1500       # Bir parçanın yaklaşık karakter uzunluğu
+ORTUSME = 200             # Ardışık parçalar arasında tekrar eden karakter sayısı
 
 # ---------------------------------------------------------------
 # 3) MODELLER (Ollama üzerinden, tamamen yerel)
@@ -53,7 +53,7 @@ LLM_MODELI = "gemma3:4b"  # Cevabı yazan dil modeli
 # ---------------------------------------------------------------
 # 4) ARAMA ayarları
 # ---------------------------------------------------------------
-TOP_K = 5                 # Soruya en benzer kaç parça LLM'e verilsin
+TOP_K = 8                 # Soruya en benzer kaç parça LLM'e verilsin
 
 # ---------------------------------------------------------------
 # Dosya yolları

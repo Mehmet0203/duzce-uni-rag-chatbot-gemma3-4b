@@ -18,6 +18,7 @@ Girdi : data/sayfalar.jsonl
 """
 
 import json
+import re
 import sys
 
 import config
@@ -60,6 +61,39 @@ def parcala(metin):
     return parcalar
 
 
+def baslik_satiri_mi(satir):
+    """Tablo başlığı satırları büyük harfle ya da parantezle yazılıyor ve içinde ücret olmuyor."""
+    harfler = [h for h in satir if h.isalpha()]
+    if re.search(r"\d,\d\d", satir) or not harfler:
+        return False
+    return satir.startswith("(") or sum(h.isupper() for h in harfler) / len(harfler) > 0.7
+
+
+def bolumlere_ayir(metin):
+    """
+    Bir sayfada birden çok tablo olabiliyor (ör. harç: Türk öğrenci / uluslararası öğrenci).
+    Metni tablo başlıklarından ayırıp (başlık, gövde) çiftleri döndürür. Böylece:
+      - bir parçaya iki farklı tablo karışmaz,
+      - tablonun ortasından kesilen parçalar da hangi tabloya ait olduğunu bilir.
+    """
+    satirlar = metin.split("\n")
+    sinirlar = []  # (başlığın ilk satırı, son satırı)
+    for i, satir in enumerate(satirlar):
+        if "TABLOSU" in satir and baslik_satiri_mi(satir):
+            ilk = i
+            while ilk > 0 and i - ilk < 4 and baslik_satiri_mi(satirlar[ilk - 1]):
+                ilk -= 1
+            sinirlar.append((ilk, i))
+
+    if not sinirlar:
+        return [("", metin)]
+    bolumler = [("", "\n".join(satirlar[:sinirlar[0][0]]))]
+    for n, (ilk, son) in enumerate(sinirlar):
+        bitis = sinirlar[n + 1][0] if n + 1 < len(sinirlar) else len(satirlar)
+        bolumler.append((" ".join(satirlar[ilk:son + 1]), "\n".join(satirlar[son + 1:bitis])))
+    return bolumler
+
+
 def main():
     sayfalar = jsonl_oku(config.SAYFALAR_DOSYASI)
     gorulen_metinler = set()  # Aynı yazı birden fazla adreste olabiliyor, bir kez alalım.
@@ -67,13 +101,19 @@ def main():
 
     with open(config.PARCALAR_DOSYASI, "w", encoding="utf-8") as cikti:
         for sayfa in sayfalar:
-            for metin in parcala(sayfa["metin"]):
-                if len(metin) < 50 or metin in gorulen_metinler:
-                    continue
-                gorulen_metinler.add(metin)
-                kayit = {"id": sayac, "url": sayfa["url"], "baslik": sayfa["baslik"], "metin": metin}
-                cikti.write(json.dumps(kayit, ensure_ascii=False) + "\n")
-                sayac += 1
+            for tablo_basligi, govde in bolumlere_ayir(sayfa["metin"]):
+                # METADATA: parçanın kime hitap ettiğini not ediyoruz; arama sırasında filtrelenecek.
+                kitle = "uluslararasi" if "ULUSLARARASI" in tablo_basligi else "genel"
+                for metin in parcala(govde):
+                    if tablo_basligi:
+                        metin = f"Tablo: {tablo_basligi}\n{metin}"
+                    if len(metin) < 50 or metin in gorulen_metinler:
+                        continue
+                    gorulen_metinler.add(metin)
+                    kayit = {"id": sayac, "url": sayfa["url"], "baslik": sayfa["baslik"],
+                             "kitle": kitle, "metin": metin}
+                    cikti.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+                    sayac += 1
 
     print(f"{len(sayfalar)} sayfa -> {sayac} parça ({config.PARCALAR_DOSYASI})")
 
